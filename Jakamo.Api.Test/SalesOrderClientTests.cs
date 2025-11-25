@@ -66,6 +66,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.GetSalesOrderAsync();
             Assert.True(result.Status == ResultStatus.NotFound);
+            response.Dispose();
         }
         
         [Fact]
@@ -96,6 +97,7 @@ namespace Jakamo.Api.Test
             Assert.False(string.IsNullOrEmpty(result.Value.OrderNumber));
             Assert.False(string.IsNullOrEmpty(result.Value.AcknowledgementUri));
             Assert.False(string.IsNullOrEmpty(result.Value.ConfirmationUri));
+            response.Dispose();
         }
 
         [Fact]
@@ -125,6 +127,7 @@ namespace Jakamo.Api.Test
             Assert.Equal("1234", result.Value.OrderNumber);
             Assert.Equal("http://dummy.local/1234", result.Value.ConfirmationUri);
             Assert.Equal("http://dummy.local/1234", result.Value.AcknowledgementUri);
+            response.Dispose();
         }
         
         [Fact]
@@ -146,6 +149,7 @@ namespace Jakamo.Api.Test
             Assert.IsNotType<SalesOrderDto>(result.Value);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -162,6 +166,7 @@ namespace Jakamo.Api.Test
             var result = await client.RemoveSalesOrderFromQueueAsync("https://dummy.local");
             Assert.IsNotType<SalesOrderDto>(result.Value);
             Assert.True(result.Status == ResultStatus.Ok);
+            response.Dispose();
         }
         
         [Fact]
@@ -179,6 +184,7 @@ namespace Jakamo.Api.Test
             Assert.IsNotType<SalesOrderDto>(result.Value);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            response.Dispose();
         }
         
         [Fact]
@@ -199,6 +205,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendOrderResponseAsync(stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Order not found", string.Join(" ", result.Errors));
+            response.Dispose();
         }
         
         [Fact]
@@ -219,6 +226,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendOrderResponseAsync(stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Order not found;Also this is an error", string.Join(";", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -237,6 +245,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.SendOrderResponseAsync(stream);
             Assert.True(result.Status == ResultStatus.Ok);
+            response.Dispose();
         }
         
         [Fact]
@@ -252,6 +261,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.ConfirmAllChangesForSalesOrderAsync("http://dummy.local");
             Assert.True(result.Status == ResultStatus.Ok);
+            response.Dispose();
         }
         
         [Fact]
@@ -267,6 +277,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.ConfirmAllChangesForSalesOrderAsync("http://dummy.local");
             Assert.True(result.Status == ResultStatus.Error);
+            response.Dispose();
         }
     }   
 }

@@ -75,7 +75,7 @@ var order = result.Value;
 // Process the order...
 
 // Remove the order from queue
-await salesOrderClient.RemoveSalesOrderFromQueueAsync(order.AcknowledgementUri);
+await client.RemoveSalesOrderFromQueueAsync(order.AcknowledgementUri);
 ```
 
 For detailed implementation examples, refer to the [SampleApiConsumer project](SampleApiConsumer/).

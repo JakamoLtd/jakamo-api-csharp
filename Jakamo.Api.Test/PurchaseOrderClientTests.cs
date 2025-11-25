@@ -66,6 +66,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendOrder(stream);
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -86,6 +87,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendOrder(stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -105,6 +107,7 @@ namespace Jakamo.Api.Test
             var result = await client.UpdateOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -125,6 +128,7 @@ namespace Jakamo.Api.Test
             var result = await client.UpdateOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Order not found", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -144,6 +148,7 @@ namespace Jakamo.Api.Test
             var result = await client.CancelOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -164,6 +169,7 @@ namespace Jakamo.Api.Test
             var result = await client.CancelOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Cannot cancel order", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -183,6 +189,7 @@ namespace Jakamo.Api.Test
             var result = await client.OrderReceived("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -203,6 +210,7 @@ namespace Jakamo.Api.Test
             var result = await client.OrderReceived("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Order already received", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -222,6 +230,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendStatusMessage("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -242,6 +251,7 @@ namespace Jakamo.Api.Test
             var result = await client.SendStatusMessage("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Invalid status", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -261,6 +271,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.GetOrderResponse();
             Assert.True(result.Status == ResultStatus.NotFound);
+            response.Dispose();
         }
 
         [Fact]
@@ -291,6 +302,7 @@ namespace Jakamo.Api.Test
             Assert.False(string.IsNullOrEmpty(result.Value.OrderNumber));
             Assert.False(string.IsNullOrEmpty(result.Value.AcknowledgementUri));
             Assert.False(string.IsNullOrEmpty(result.Value.ConfirmationUri));
+            response.Dispose();
         }
 
         [Fact]
@@ -319,6 +331,7 @@ namespace Jakamo.Api.Test
             Assert.Equal("5678", result.Value.OrderNumber);
             Assert.Equal("http://dummy.local/5678", result.Value.ConfirmationUri);
             Assert.Equal("http://dummy.local/ack/5678", result.Value.AcknowledgementUri);
+            response.Dispose();
         }
 
         [Fact]
@@ -336,6 +349,7 @@ namespace Jakamo.Api.Test
             var result = await client.GetOrderResponse();
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            response.Dispose();
         }
 
         [Fact]
@@ -352,6 +366,7 @@ namespace Jakamo.Api.Test
             var result = await client.RemoveOrderResponseFromQueue("https://dummy.local/ack/1234");
             Assert.True(result.Status == ResultStatus.Ok);
             Assert.True(result.Value);
+            response.Dispose();
         }
 
         [Fact]
@@ -369,6 +384,7 @@ namespace Jakamo.Api.Test
             var result = await client.RemoveOrderResponseFromQueue("https://dummy.local/ack/1234");
             Assert.True(result.Status == ResultStatus.Error);
             Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            response.Dispose();
         }
     }
 }

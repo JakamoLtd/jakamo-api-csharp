@@ -33,7 +33,7 @@ namespace Jakamo.Api.Client
         }
 
         /// <summary>
-        /// Contructor with predefined Access token provider
+        /// Constructor with predefined Access token provider
         /// </summary>
         /// <param name="client">Http Client instance</param>
         /// <param name="jakamoUrl">Url of Jakamo environment, for example https://www.thejakamo.com</param>
@@ -252,7 +252,7 @@ namespace Jakamo.Api.Client
         /// Check if the queue is empty.
         /// Jakamo returns a status-element with the content "No more messages available." when the queue is empty
         /// </summary>
-        /// <param name="xmlData">The raw XML stream from GetSalesOrder</param>
+        /// <param name="xmlData">The raw XML stream from GetOrderResponse</param>
         /// <returns>true if the queue is empty, false if there are more sales orders</returns>
         private bool IsQueueEmpty(Stream xmlData)
         {

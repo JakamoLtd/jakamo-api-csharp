@@ -14,7 +14,7 @@ namespace Jakamo.Api.DTO {
         
         /// <summary>
         /// The Acknowledgement URI. This is the endpoint to which a consumer *must* post
-        /// when the consumer has processed the sales order successfully. What "successfully"
+        /// when the consumer has processed the purchase order successfully. What "successfully"
         /// means is up to the consumer.
         /// </summary>
         public string AcknowledgementUri { get; set; }
@@ -27,7 +27,7 @@ namespace Jakamo.Api.DTO {
         public string ConfirmationUri { get; set; }
         
         /// <summary>
-        /// The seller-provided Order Number
+        /// Order Number of the Purchase Order
         /// </summary>
         public string OrderNumber { get; set; }
     }

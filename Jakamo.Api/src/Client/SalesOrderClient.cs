@@ -34,7 +34,7 @@ namespace Jakamo.Api.Client
         }
 
         /// <summary>
-        /// Contructor with predefined Access token provider
+        /// Constructor with predefined Access token provider
         /// </summary>
         /// <param name="client">Http Client instance</param>
         /// <param name="jakamoUrl">Url of Jakamo environment, for example https://www.thejakamo.com</param>
