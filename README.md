@@ -1,83 +1,83 @@
-# Jakamo API
+# Jakamo API .NET Library
 
-This is a library that can be used to simplify access to the Jakamo APIs. 
-It is currently under development and has not been battle tested yet.
+A .NET library that provides simplified access to the Jakamo APIs for automating business-to-business commerce workflows. This library enables seamless integration with Jakamo's platform for processing sales and purchase orders.
 
-**Currently supported:**
-- Sales orders
+## Features
 
-**Work in progress:**
-- Purchase Orders
-- Claims
+### Purchase Order Client
+- Send new purchase orders
+- Update existing purchase orders
+- Send status messages to notify about order status changes such as cancellation or receiving of goods
+- Retrieve order confirmations from confirmation queue
+- For message specifications, see https://support.thejakamo.com/docs/technical-documentation/orders/PurchaseOrder
 
-## Quickstart
+### Sales Order Client
+- Retrieve sales orders from Jakamo
+- Handle sales order acknowledgments and confirmations
+- For message specifications, see https://support.thejakamo.com/docs/technical-documentation/orders/SalesOrder
 
-1) Construct a HTTP Client and set the default ```Accept``` and ```Authorization``` headers
-2) Construct a logger or inject one using Dependency Injection
-3) Construct the Sales Order client, passing the HTTP Client and the Logger instance to it. This would be done with 
-Dependency Injection in eg. an ASP.NET Core web app. 
-4) Fetch sales orders
-5) Process them in some way (read and validate XML, generate internal representation and store in ERP, write to disk, etc)
-6) Tell Jakamo you have processed the Sales Order using the ```RemoveSalesOrderFromQueueAsync``` method
-7) Repeat from 4 until there are no more sales orders in the queue
+## Authentication
+- Oauth2 client flow authentication
+- See  https://support.thejakamo.com/docs/technical-documentation/API%20authentication/oauth2
 
-```c#
-using System.Xml.Linq;
-using Ardalis.Result;
-using Jakamo.Api.Client;
-using Serilog;
-using Serilog.Extensions.Logging;
+## .NET support
+- Targets .NET standard 2.0
+- Compatible with .NET and .NET Core 2.0+
+- Compatible with .NET Framework 4.6.1-4.81
 
-namespace Example;
 
-// 1. Construct the HTTP Client
-var httpClient = new HttpClient();
-httpClient.BaseAddress = new Uri("https://demo.thejakamo.com");
-httpClient.DefaultRequestHeaders.Add("Accept", "application/xml");
-httpClient.DefaultRequestHeaders.Add("Authorization", "Basic <your token here>");
+## Getting Started
 
-// 2. Construct the logger. This is using Serilog as an example
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Debug()
-    .Enrich.FromLogContext()
-    .WriteTo.Console()
-    .CreateLogger();
+For a complete working example of how to use this library, see the [`SampleApiConsumer`](SampleApiConsumer/) project included in this repository. The sample demonstrates:
 
-var logger = new SerilogLoggerProvider(Log.Logger).CreateLogger(nameof(SalesOrderClient));
+- Setting up HTTP client
+- Configuring OAuth2 authentication
+- Fetching and processing orders
+- Error handling and logging
+- Queue management workflows
 
-// 3. Construct the sales order client
-var client = new SalesOrderClient(httpClient, logger);
+## Installation
 
-while (true) {
+Add the package reference to your project:
 
-    // 4. Fetch sales order
-    var result = await client.GetSalesOrderAsync();
-        
-    if (result.Status == ResultStatus.NotFound) break; // No more orders, break out of loop
-        
-    var so = result.Value; // Returns a SalesOrderDto -object
-    Console.WriteLine($"Order number: {so.OrderNumber}");
-    Console.WriteLine($"Confirmation URI: {so.ConfirmationUri}");
-    Console.WriteLine($"Acknowledgement URI: {so.AcknowledgementUri}");
-    
-    // 5. Process the sales order
-    if (so.XmlStream != null)
-    {
-        // Write the indented and formatted XML to a file
-        // Normally you'd write so.XmlStream directly to a FileStream
-        // or however you wish to process it. The formatting is only for
-        // example purposes
-        Console.WriteLine($"Writing {so.OrderNumber}.xml");
-        var doc = XDocument.Load(so.XmlStream);
-        await File.WriteAllTextAsync($"{so.OrderNumber}.xml", doc.ToString());
-    }
-    
-    // 6. Remove the processed sales order from the queue
-    var removeSalesOrderFromQueueResult = await client.RemoveSalesOrderFromQueueAsync(so.AcknowledgementUri);
-    Console.WriteLine(removeSalesOrderFromQueueResult.Value
-        ? $"Successfully removed {so.OrderNumber} from queue"
-        : $"Error removing the order: ${string.Join(" ", removeSalesOrderFromQueueResult.Errors)}"); 
-}
+```
+nuget add Jakamo.Api
 ```
 
-The code is Copyright (c) 2021 Jakamo Osakeyhtiö and licensed under the BSD-3 license. See the LICENSE file for details. 
+## Usage Example
+
+```c#
+// Setup HttpClient
+var httpClient = new HttpClient();
+
+// Jakamo base url for either demo or production
+var baseUrl = new Uri("https://demo.thejakamo.com");
+
+// Setup authentication credentials
+var oauthConfig = new Oauth2Credentials()
+{
+    TenantId = "environment-tenant-id",
+    ClientId = "your-client-id",
+    ClientSecret = "your-client-secret",
+    ApiScope = "environment-api-scope"
+};
+
+var loggerFactory = new SerilogLoggerFactory();
+
+// Create a SalesOrderClient using the client factory
+var client = new SalesOrderClient(httpClient, baseUrl, oauthConfig, loggerFactory);
+
+// Get a new sales order from queue
+var result = await client.GetSalesOrderAsync();
+
+var order = result.Value;
+
+// Process the order...
+
+// Remove the order from queue
+await client.RemoveSalesOrderFromQueueAsync(order.AcknowledgementUri);
+```
+
+For detailed implementation examples, refer to the [SampleApiConsumer project](SampleApiConsumer/).
+
+The code is Copyright (c) 2021-2025 Jakamo Osakeyhtiö and licensed under the BSD-3 license. See the LICENSE file for details. 

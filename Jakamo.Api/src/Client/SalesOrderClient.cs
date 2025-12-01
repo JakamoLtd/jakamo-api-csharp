@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -7,39 +8,52 @@ using Ardalis.Result;
 using Jakamo.Api.DTO;
 using Jakamo.Api.Interfaces;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Jakamo.Api.Client
 {
-    
     /// <summary>
     /// A client for handling sales order communication with Jakamo
     /// </summary>
-    public class SalesOrderClient : CommonClient, ISalesOrderClient
+    public class SalesOrderClient : BaseClient, ISalesOrderClient
     {
         private readonly ILogger _logger;
+        
+        /// <summary>
+        /// Constructor to initialize the SalesOrderClient with given OAuth2 credentials
+        /// </summary>
+        /// <param name="client">Http Client instance</param>
+        /// <param name="jakamoUrl">Url of Jakamo environment, for example https://www.thejakamo.com</param>
+        /// <param name="oauth2">Client configuration options</param>
+        /// <param name="loggerFactory">Optional logger factory for logging</param>
+        public SalesOrderClient(HttpClient client, Uri jakamoUrl, Oauth2Credentials oauth2, ILoggerFactory loggerFactory = null) 
+            : base(client, jakamoUrl, new Oauth2AccessTokenProvider(oauth2.ClientId, oauth2.ClientSecret, oauth2.TenantId, oauth2.ApiScope))
+        {
+            _logger = loggerFactory?.CreateLogger<SalesOrderClient>() ?? NullLogger<SalesOrderClient>.Instance;
+            _logger.LogDebug("SalesOrderClient initialized with OAuth2 authentication");
+        }
 
         /// <summary>
-        /// Constructor
-        /// 
-        /// Calls parent constructor to set the HTTP client
+        /// Constructor with predefined Access token provider
         /// </summary>
-        /// <param name="client">A HttpClient instance to use for communication</param>
-        /// <param name="logger">An ILogger implementation for logging</param>
-        public SalesOrderClient(HttpClient client, ILogger logger) : base(client)
+        /// <param name="client">Http Client instance</param>
+        /// <param name="jakamoUrl">Url of Jakamo environment, for example https://www.thejakamo.com</param>
+        /// <param name="tokenProvider">Access token provider </param>
+        /// <param name="loggerFactory">Optional logger factory for logging</param>
+        public SalesOrderClient(
+            HttpClient client, Uri jakamoUrl, IAccessTokenProvider tokenProvider, ILoggerFactory loggerFactory = null
+        ) : base(client, jakamoUrl, tokenProvider)
         {
-            _logger = logger;
+            _logger = loggerFactory?.CreateLogger<SalesOrderClient>() ?? NullLogger<SalesOrderClient>.Instance;
+            _logger.LogDebug("SalesOrderClient initialized with custom access token provider");
         }
 
         /// <summary>
         /// Get a sales order from the Jakamo queue.
-        /// 
-        /// See: <see cref="CommonClient"/>
-        /// See also: <seealso cref="SalesOrderDto"/>
         /// </summary>
         /// <returns>A Result object containing the sales order as an XML stream and the ACK-uri</returns>
         public async Task<Result<SalesOrderDto>> GetSalesOrderAsync()
         {
-            
             _logger.LogInformation("Retrieving Sales Order");
 
             var result = await TryGetSalesOrderAsync();
@@ -52,28 +66,17 @@ namespace Jakamo.Api.Client
             var xmlData = await result.Content.ReadAsStreamAsync();
 
             _logger.LogDebug("Checking if queue is empty...");
-            if (IsQueueEmpty(xmlData)) return Result<SalesOrderDto>.NotFound();
+            if (IsQueueEmpty(xmlData)) 
+            {
+                return Result<SalesOrderDto>.NotFound();
+            }
 
             // Rewind the stream
             xmlData.Position = 0;
 
-            var orderNumber = result
-                .Headers
-                .FirstOrDefault(h => h.Key == "Jakamo-Order-Number")
-                .Value
-                .FirstOrDefault();
-
-            var confirmationUri = result
-                .Headers
-                .FirstOrDefault(h => h.Key == "Jakamo-Confirm-Url")
-                .Value
-                .FirstOrDefault();
-
-            var ackUri = result
-                .Headers
-                .FirstOrDefault(h => h.Key == "X-Acknowledge-Uri")
-                .Value
-                .FirstOrDefault();
+            var orderNumber = GetHeaderValue(result, "Jakamo-Order-Number");
+            var confirmationUri = GetHeaderValue(result, "Jakamo-Confirm-Url");
+            var ackUri = GetHeaderValue(result, "X-Acknowledge-Uri");
 
             return Result<SalesOrderDto>.Success(new SalesOrderDto
             {
@@ -82,14 +85,16 @@ namespace Jakamo.Api.Client
                 ConfirmationUri = confirmationUri,
                 OrderNumber = orderNumber
             });
-
         }
+
+        
 
         private async Task<HttpResponseMessage> TryGetSalesOrderAsync()
         {
             try
             {
-                return await HttpClient.GetAsync("/api/order/response");
+                return  await SendAuthenticatedRequest(HttpMethod.Get, "/api/order/response");
+             
             }
             catch (HttpRequestException e)
             {
@@ -100,9 +105,7 @@ namespace Jakamo.Api.Client
 
         /// <summary>
         /// Check if the queue is empty.
-        ///
-        /// Jakamo returns a status-element with the content
-        /// "No more messages available." when the queue is empty
+        /// Jakamo returns a status-element with the content "No more messages available." when the queue is empty
         /// </summary>
         /// <param name="xmlData">The raw XML stream from GetSalesOrder</param>
         /// <returns>true if the queue is empty, false if there are more sales orders</returns>
@@ -121,12 +124,9 @@ namespace Jakamo.Api.Client
         }
         
         /// <summary>
-        /// Remove a sales order from the queue, indicating that the consumer
-        /// has processed the order successfully and it is safe for Jakamo to
-        /// remove the sales order. If this is not called, the same sales order
-        /// will be returned on the next call to <see cref="GetSalesOrderAsync"/>
+        /// Remove a sales order from the queue, indicating that the consumer has processed the order successfully
         /// </summary>
-        /// <param name="ackUri">The acknowledgement URI to post to, can be retrieved from <see cref="SalesOrderDto"/></param>
+        /// <param name="ackUri">The acknowledgement URI to post to</param>
         /// <returns>A Success-result on success, and an Error result if there was a failure</returns>
         public async Task<Result<bool>> RemoveSalesOrderFromQueueAsync(string ackUri)
         {
@@ -143,7 +143,7 @@ namespace Jakamo.Api.Client
         {
             try
             {
-                return await HttpClient.PostAsync(ackUri, null);
+                return  await SendAuthenticatedRequest(HttpMethod.Post, ackUri);
             }
             catch (HttpRequestException e)
             {
@@ -159,70 +159,45 @@ namespace Jakamo.Api.Client
         /// <returns>A Success-result on success, and an Error result if there was a failure</returns>
         public async Task<Result<bool>> SendOrderResponseAsync(Stream responseXml)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Post, "/api/orderresponse"))
+            var response = await SendAuthenticatedRequest(HttpMethod.Post, "/api/orderresponse", responseXml);
+
+            // It was successful, return the success code
+            if (response.IsSuccessStatusCode) 
             {
-                request.Content = new StreamContent(responseXml);
-                request.Content.Headers.Add("Content-Type", "application/xml");
-
-                var result = await TrySendOrderResponseAsync(request);
-
-                // It was successful, return the success code
-                if (result.IsSuccessStatusCode) return Result<bool>.Success(true);
-
-                // It was not successful, try to find the error messages
-                var content = await result.Content.ReadAsStreamAsync();
-                var xmlDoc = XElement.Load(content);
-                var errors = xmlDoc.DescendantsAndSelf("error").Select(x => x.Value).ToArray();
-                return Result<bool>.Error(errors);
+                return Result<bool>.Success(true);
             }
-        }
 
-        private async Task<HttpResponseMessage> TrySendOrderResponseAsync(HttpRequestMessage request)
-        {
-            try
-            {
-                return await HttpClient.SendAsync(request);
-            }
-            catch (HttpRequestException e)
-            {
-                _logger.LogError(e, "An exception was thrown when sending order response");
-                throw;
-            }
+            // It was not successful, try to find the error messages
+            var content = await response.Content.ReadAsStreamAsync();
+            var xmlDoc = XElement.Load(content);
+            var errors = xmlDoc.DescendantsAndSelf("error").Select(x => x.Value).ToArray();
+            return Result<bool>.Error(errors);
         }
 
         /// <summary>
-        /// Confirm all proposed changes to a Sales Order without an explicit OrderConfirmation message
+        /// Confirm a salesorder without any changes to buyer proposed dates or quantities.
         /// </summary>
-        /// <see cref="SalesOrderDto.ConfirmationUri"/>
-        /// <param name="confirmationUri">The URI endpoint to post to.</param>
+        /// <param name="confirmationUri">The URI endpoint to post to</param>
         /// <returns>A Success-result on success, and an Error result if there was a failure</returns>
         public async Task<Result<bool>> ConfirmAllChangesForSalesOrderAsync(string confirmationUri)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Post, confirmationUri))
+            try
             {
-                request.Content = new StringContent("");
-                request.Content.Headers.Remove("Content-Type");
-                request.Content.Headers.Add("Content-Type", "application/xml");
+                var result = await SendAuthenticatedRequest(HttpMethod.Post, confirmationUri);
+              
 
-                var result = await TryConfirmAllChangesForSalesOrderAsync(request);
+            
 
                 if (result == null || !result.IsSuccessStatusCode)
                 {
                     return Result<bool>.Error(
                         result != null 
                             ? new [] { result.ReasonPhrase }
-                            : new [] { "An unknown error occured" }
+                            : new [] { "An unknown error occurred" }
                     );
                 }
+                
                 return Result<bool>.Success(true);
-            }
-        }
-        
-        private async Task<HttpResponseMessage> TryConfirmAllChangesForSalesOrderAsync(HttpRequestMessage request)
-        {
-            try
-            {
-                return await HttpClient.SendAsync(request);
             }
             catch (HttpRequestException e)
             {
