@@ -67,9 +67,9 @@ namespace Jakamo.Api.Client
                 }
                 
                 var responseBody = await response.Content.ReadAsStringAsync();
-                _logger.LogError("Failed to send order. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}", 
+                _logger.LogError("Failed to send order. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}",
                     response.StatusCode, response.ReasonPhrase, responseBody);
-                return Result<bool>.Error(response.ReasonPhrase);
+                return Result<bool>.Error($"HTTP {(int)response.StatusCode} ({response.ReasonPhrase}): {responseBody}");
             }
             catch (Exception ex)
             {
@@ -98,9 +98,9 @@ namespace Jakamo.Api.Client
                     return Result<bool>.Success(true);
                 }
                 var responseBody = await response.Content.ReadAsStringAsync();
-                _logger.LogError("Failed to update order {OrderId}. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}", 
+                _logger.LogError("Failed to update order {OrderId}. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}",
                     orderId, response.StatusCode, response.ReasonPhrase, responseBody);
-                return Result<bool>.Error(response.ReasonPhrase);
+                return Result<bool>.Error($"HTTP {(int)response.StatusCode} ({response.ReasonPhrase}): {responseBody}");
             }
             catch (Exception ex)
             {
@@ -157,9 +157,9 @@ namespace Jakamo.Api.Client
                 }
                 
                 var responseBody = await response.Content.ReadAsStringAsync();
-                _logger.LogError("Failed to send status message for order {OrderId}. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}", 
+                _logger.LogError("Failed to send status message for order {OrderId}. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}",
                     orderId, response.StatusCode, response.ReasonPhrase, responseBody);
-                return Result<bool>.Error(response.ReasonPhrase);
+                return Result<bool>.Error($"HTTP {(int)response.StatusCode} ({response.ReasonPhrase}): {responseBody}");
             }
             catch (Exception ex)
             {
@@ -181,9 +181,10 @@ namespace Jakamo.Api.Client
                 
                 if (!result.IsSuccessStatusCode)
                 {
-                    _logger.LogError("Failed to retrieve order response. Status: {StatusCode}, Reason: {Reason}", 
-                        result.StatusCode, result.ReasonPhrase);
-                    return Result<PurchaseOrderDto>.Error(result.ReasonPhrase);
+                    var responseBody = await result.Content.ReadAsStringAsync();
+                    _logger.LogError("Failed to retrieve order response. Status: {StatusCode}, Reason: {Reason}, Response Body: {ResponseBody}",
+                        result.StatusCode, result.ReasonPhrase, responseBody);
+                    return Result<PurchaseOrderDto>.Error($"HTTP {(int)result.StatusCode} ({result.ReasonPhrase}): {responseBody}");
                 }
 
                 var xmlData = await result.Content.ReadAsStreamAsync();
