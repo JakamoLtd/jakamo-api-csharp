@@ -86,7 +86,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.SendOrder(stream);
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 400 (Bad Request): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
@@ -127,7 +127,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.UpdateOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Order not found", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 404 (Order not found): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
@@ -168,7 +168,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.CancelOrder("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Cannot cancel order", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 400 (Cannot cancel order): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
@@ -209,7 +209,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.OrderReceived("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Order already received", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 400 (Order already received): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
@@ -250,7 +250,7 @@ namespace Jakamo.Api.Test
 
             var result = await client.SendStatusMessage("PO1234", stream);
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Invalid status", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 400 (Invalid status): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
@@ -348,7 +348,7 @@ namespace Jakamo.Api.Test
             
             var result = await client.GetOrderResponse();
             Assert.True(result.Status == ResultStatus.Error);
-            Assert.Equal("Bad Request", string.Join(" ", result.Errors));
+            Assert.Equal("HTTP 400 (Bad Request): ", string.Join(" ", result.Errors));
             response.Dispose();
         }
 
